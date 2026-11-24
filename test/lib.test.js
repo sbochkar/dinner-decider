@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { isOpenAt } from '../public/js/lib/hours.js';
 import { distanceKm, formatDistance } from '../public/js/lib/geo.js';
-import { applyFilters, DEFAULT_FILTERS, rankByQuiz, QUIZ, cuisineCounts, pickRandom } from '../public/js/lib/places.js';
+import { applyFilters, DEFAULT_FILTERS, rankByQuiz, scorePlace, QUIZ, cuisineCounts, pickRandom } from '../public/js/lib/places.js';
 import { normalizeElement, normalizeElements, parseCuisines } from '../functions/_lib/osm.js';
 
 // 2025-01-06 is a Monday
@@ -62,6 +62,15 @@ test('quiz ranking prefers matching cuisines', () => {
   const places = [mk('pizza'), mk('thai', { cuisines: [{ key: 'thai', label: 'Thai' }] })];
   const answers = [QUIZ[1].options[0]]; // spicy
   assert.equal(rankByQuiz(places, answers, () => 0)[0].id, 'thai');
+});
+
+test('quiz accepts several options for one question, scored once', () => {
+  const sushi = mk('sushi', { cuisines: [{ key: 'sushi', label: 'Sushi' }] });
+  const places = [mk('steak', { cuisines: [{ key: 'steak', label: 'Steak' }] }), sushi];
+  const both = [[QUIZ[1].options[0], QUIZ[1].options[3]]]; // spicy + umami
+  assert.equal(rankByQuiz(places, both, () => 0)[0].id, 'sushi');
+  const dupes = [[QUIZ[1].options[3], QUIZ[0].options[3]]]; // both match sushi
+  assert.equal(scorePlace(sushi, dupes), 2);
 });
 
 test('pickRandom returns n unique items', () => {

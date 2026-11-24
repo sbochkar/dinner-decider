@@ -185,6 +185,8 @@ legend { font-size: .75rem; font-weight: 700; text-transform: uppercase; letter-
 .option:hover { border-color: var(--brand-2); }
 .option:active { transform: scale(.985); }
 .option .e { font-size: 1.6rem; }
+.option[aria-pressed="true"] { border-color: var(--brand-2); background: color-mix(in srgb, var(--brand-2) 12%, var(--surface)); }
+.option[aria-pressed="true"]::after { content: "✓"; margin-left: auto; color: var(--brand-2); font-size: 1.2rem; }
 .picks { display: grid; gap: 12px; }
 
 /* Face-off */

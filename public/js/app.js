@@ -531,10 +531,26 @@ function renderQuiz() {
   bar.style.width = `${(quiz.step / QUIZ.length) * 100}%`;
   $('#quizStep').textContent = `Question ${quiz.step + 1} of ${QUIZ.length}`;
   $('#quizQuestion').textContent = q.q;
+  // Several options can be picked per question; Next records them as one answer.
+  const picked = new Set(quiz.answers[quiz.step] || []);
+  const next = h('button', { class: 'btn primary', type: 'button', text: quiz.step === QUIZ.length - 1 ? 'Show matches' : 'Next',
+    onclick: () => { quiz.answers[quiz.step] = q.options.filter((o) => picked.has(o)); quiz.step++; renderQuiz(); } });
+  next.disabled = picked.size === 0;
   optionsEl.append(
-    ...q.options.map((o) =>
-      h('button', { class: 'option', type: 'button', onclick: () => { quiz.answers.push(o); quiz.step++; renderQuiz(); } },
-        h('span', { class: 'e', 'aria-hidden': 'true', text: o.emoji }), o.label),
+    h('p', { class: 'muted', text: 'Pick one or more.' }),
+    ...q.options.map((o) => {
+      const btn = h('button', { class: 'option', type: 'button', 'aria-pressed': String(picked.has(o)),
+        onclick: () => {
+          picked.has(o) ? picked.delete(o) : picked.add(o);
+          btn.setAttribute('aria-pressed', String(picked.has(o)));
+          next.disabled = picked.size === 0;
+        } },
+        h('span', { class: 'e', 'aria-hidden': 'true', text: o.emoji }), o.label);
+      return btn;
+    }),
+    h('div', { class: 'row center gap-top' },
+      quiz.step > 0 ? h('button', { class: 'btn ghost', type: 'button', text: 'Back', onclick: () => { quiz.step--; renderQuiz(); } }) : null,
+      next,
     ),
   );
 }

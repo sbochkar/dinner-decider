@@ -1,4 +1,4 @@
-const CACHE = 'dd-v4';
+const CACHE = 'dd-v5';
 const PRECACHE = ['/', '/css/styles.css', '/js/app.js', '/icon.svg'];
 
 self.addEventListener('install', (event) => {

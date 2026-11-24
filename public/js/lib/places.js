@@ -78,12 +78,15 @@ export const QUIZ = [
   },
 ];
 
+// Each answer is one option or an array of options (several picked for one question).
+// A question scores at most once, so picking more options widens the match without inflating it.
 export function scorePlace(place, answers) {
   const keys = new Set(place.cuisines.map((c) => c.key));
   let score = 0;
-  for (const a of answers) {
-    if (a.keys.some((k) => keys.has(k))) score += 2;
-    if (a.kind && place.kind === a.kind) score += 1;
+  for (const answer of answers) {
+    const picked = [].concat(answer);
+    if (picked.some((o) => o.keys.some((k) => keys.has(k)))) score += 2;
+    if (picked.some((o) => o.kind && place.kind === o.kind)) score += 1;
   }
   return score;
 }
