@@ -11,13 +11,15 @@ const REGIONS = ['CA-ON'];
 
 const ENDPOINTS = [
   'https://overpass-api.de/api/interpreter',
-  'https://z.overpass-api.de/api/interpreter',
-  'https://lz4.overpass-api.de/api/interpreter',
+  // z. and lz4. were aliases of the same service; this mirror is run separately,
+  // so one busy provider can't sink the whole run.
+  'https://overpass.private.coffee/api/interpreter',
 ];
 const USER_AGENT = 'DinnerDecider/1.0 (+https://dinnerdecider.ca)';
 const FETCH_TIMEOUT_MS = 15 * 60 * 1000;
-const ATTEMPTS = 3;
-const BACKOFF_MS = [30000, 60000];
+const ATTEMPTS = 6;
+// Overpass is often busy for several minutes at a time, so back off longer.
+const BACKOFF_MS = [60000, 120000, 300000, 300000, 600000];
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const dataDir = path.join(root, 'public/data');
