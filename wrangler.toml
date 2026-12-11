@@ -2,9 +2,13 @@ name = "dinner-decider"
 main = "src/worker.js"
 compatibility_date = "2025-01-01"
 
-[[analytics_engine_datasets]]
-binding = "EVENTS"
-dataset = "dinnerdecider_events"
+# Click counting (Workers Analytics Engine) is switched off: with this binding
+# every Workers Build since Nov 6 failed, so nothing deployed. /api/event still
+# answers 204 and simply records nothing. To turn counting back on, enable
+# Analytics Engine for the account in the Cloudflare dashboard, then uncomment.
+# [[analytics_engine_datasets]]
+# binding = "EVENTS"
+# dataset = "dinnerdecider_events"
 
 [assets]
 directory = "./public"
