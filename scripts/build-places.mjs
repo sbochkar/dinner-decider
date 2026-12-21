@@ -14,6 +14,9 @@ const ENDPOINTS = [
   // z. and lz4. were aliases of the same service; this mirror is run separately,
   // so one busy provider can't sink the whole run.
   'https://overpass.private.coffee/api/interpreter',
+  // VK Maps runs its own copy of the full planet with no request limits
+  // (listed on the OSM wiki's Overpass API page).
+  'https://maps.vk.com/osm/tools/overpass/api/interpreter',
 ];
 const USER_AGENT = 'DinnerDecider/1.0 (+https://dinnerdecider.ca)';
 const FETCH_TIMEOUT_MS = 15 * 60 * 1000;
@@ -33,7 +36,20 @@ function arg(name) {
 }
 
 const queryFor = (code) =>
-  `[out:json][timeout:900][maxsize:1073741824];area["ISO3166-2"="${code}"]["boundary"="administrative"]->.a;nwr["amenity"~"^(restaurant|fast_food)$"]["name"](area.a);out center tags;`;
+  // No [maxsize]: the server default (512 MiB) is far more than this query
+  // returns, and asking for more can make busy servers turn the query away.
+  `[out:json][timeout:900];area["ISO3166-2"="${code}"]["boundary"="administrative"]->.a;nwr["amenity"~"^(restaurant|fast_food)$"]["name"](area.a);out center tags;`;
+
+// Overpass reports errors as an XHTML page; keep the readable message, not the
+// boilerplate, so the run log says why a server refused.
+function overpassErrorText(text) {
+  const msgs = [...text.matchAll(/<p>\s*<strong[^>]*>\s*Error\s*<\/strong>:?([\s\S]*?)<\/p>/gi)]
+    .map((m) => m[1].replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim())
+    .filter(Boolean);
+  if (msgs.length) return msgs.join(' | ').slice(0, 400);
+  const body = text.replace(/<head[\s\S]*?<\/head>/i, '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+  return (body || text).slice(0, 300);
+}
 
 async function queryOnce(endpoint, query) {
   const res = await fetch(endpoint, {
@@ -48,7 +64,7 @@ async function queryOnce(endpoint, query) {
   try {
     json = JSON.parse(text);
   } catch {
-    throw new Error(`Not JSON (${text.slice(0, 120).replace(/\s+/g, ' ')})`);
+    throw new Error(`Not JSON (${overpassErrorText(text)})`);
   }
   if (!Array.isArray(json.elements)) throw new Error('Response has no elements array');
   if (/runtime error/i.test(json.remark || '')) throw new Error(`Overpass remark: ${json.remark}`);
